@@ -1,0 +1,23 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# env (nunca commitar chaves)
+.env
+.env*.local
+.env.production
+
+# banco local (SQLite/libSQL)
+/data/
+
+# logs / sistema
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vercel

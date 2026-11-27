@@ -1,0 +1,44 @@
+{
+  "name": "curriculo-prime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Currículo Prime — análise e reconstrução de currículos com IA, baseada em estudos de mercado e de recrutamento.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@libsql/client": "^0.18.0",
+    "@react-pdf/renderer": "^4.9.2",
+    "lucide-react": "^1.81.0",
+    "mammoth": "^1.13.0",
+    "marked": "^18.3.0",
+    "motion": "^14.14.0",
+    "nanoid": "^6.0.2",
+    "next": "^16.4.6",
+    "partial-json": "^0.1.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "stripe": "^23.2.0",
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.15.0",
+    "eslint-config-next": "^16.4.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  }
+}
