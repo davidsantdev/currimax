@@ -1,5 +1,5 @@
 import "server-only";
-import { RESUME_SECTIONS, type CategoryKey, type Severity } from "./meta";
+import { RESUME_SECTIONS, SENIORITY_LABEL, type CategoryKey, type Severity } from "./meta";
 import type { CandidateMaterial } from "./prompts";
 import type { DiagnosisModel, Profile, ResumeModel } from "./schemas";
 
@@ -154,7 +154,7 @@ export function demoDiagnosis(material: CandidateMaterial): DiagnosisModel {
     input_quality: s && s.words < 40 ? "insuficiente" : "ok",
     candidate_first_name: guessName(text)?.split(" ")[0] ?? null,
     detected_role: role,
-    seniority: "pleno",
+    seniority: guessSeniority(text),
     sections_found: s?.sections.length ? s.sections : ["Texto sem seções identificáveis"],
     issues: issues.slice(0, 12),
     strengths: strengths.slice(0, 4),
@@ -186,7 +186,15 @@ function rewriteDemo(line: string): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
+function guessSeniority(text: string): DiagnosisModel["seniority"] {
+  const label = text.match(/Momento de carreira:\s*(.+)/)?.[1]?.trim();
+  const found = (Object.entries(SENIORITY_LABEL) as Array<[DiagnosisModel["seniority"], string]>).find(([, l]) => l === label);
+  return found?.[0] ?? "pleno";
+}
+
 function guessName(text: string): string | null {
+  const fromProfile = text.match(/^Nome:\s*(.+)$/m)?.[1]?.trim();
+  if (fromProfile) return fromProfile;
   const first = text.split(/\n/).map((l) => l.trim()).find(Boolean);
   if (!first || first.length > 60 || /\d|@|curr[ií]culo/i.test(first)) return null;
   const words = first.split(/\s+/);

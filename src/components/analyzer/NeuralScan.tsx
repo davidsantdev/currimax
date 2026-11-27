@@ -115,6 +115,13 @@ export function NeuralScan({
   const stageTitle = (key: string, fallback: string) => {
     if (mode === "create" && key === "reading") return "Lendo suas respostas";
     if (mode === "create" && key === "structure") return "Organizando sua trajetória";
+    if (mode === "create" && key === "ats") return "Simulando a triagem";
+    return fallback;
+  };
+  const stageDetail = (key: string, fallback: string) => {
+    if (mode === "create" && key === "reading") return "Interpretando tudo o que você contou";
+    if (mode === "create" && key === "structure") return "Separando experiências, formação e competências";
+    if (mode === "create" && key === "ats") return "Avaliando como o seu perfil seria lido por sistemas ATS";
     return fallback;
   };
 
@@ -295,7 +302,7 @@ export function NeuralScan({
                 percent={percent}
                 complete={complete}
                 title={complete ? "Análise concluída" : stageTitle(activeStage.key, activeStage.title)}
-                detail={complete ? "Abrindo seu diagnóstico…" : activeStage.detail}
+                detail={complete ? "Abrindo seu diagnóstico…" : stageDetail(activeStage.key, activeStage.detail)}
               />
             </div>
           )}
