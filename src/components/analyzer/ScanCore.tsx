@@ -62,9 +62,10 @@ export function ScanCore({
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={c}
-            strokeDashoffset={c * (1 - p / 100)}
             filter="url(#scan-glow)"
-            style={{ transition: "stroke-dashoffset 600ms cubic-bezier(.2,.7,.2,1), stroke 600ms" }}
+            // Sem transição CSS no offset: o valor já é atualizado ~9x/s pelo relógio da animação
+            // (transições reiniciadas a cada atualização podem "travar" no valor inicial).
+            style={{ strokeDashoffset: c * (1 - p / 100), transition: "stroke 600ms" }}
           />
           {/* marcas */}
           {Array.from({ length: 60 }).map((_, i) => {

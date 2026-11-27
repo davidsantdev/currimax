@@ -127,7 +127,7 @@ export async function runAnalysis(req: AnalysisRequest, emit: Emit): Promise<voi
           acc += delta;
           progress.update(acc);
         },
-        { thinkMs: 2400, writeMs: 6500 },
+        { thinkMs: Number(process.env.DEMO_THINK_MS) || 2400, writeMs: 6500 },
       );
       progress.update(acc, true);
       diagnosis = normalizeDiagnosis(model);

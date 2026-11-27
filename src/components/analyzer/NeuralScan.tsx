@@ -385,7 +385,7 @@ export function NeuralScan({
             <span className="font-mono">{Math.round(percent)}%</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-gradient-to-r from-prime-400 to-neon-400 transition-all duration-500" style={{ width: `${percent}%` }} />
+            <div className="h-full rounded-full bg-gradient-to-r from-prime-400 to-neon-400" style={{ width: `${percent}%` }} />
           </div>
         </div>
 
