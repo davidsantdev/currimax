@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, ClipboardCopy, Download, Loader2, Pencil, Save, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, ClipboardCopy, Download, FileText, Loader2, Pencil, Save, Sparkles, TriangleAlert } from "lucide-react";
 import type { Resume } from "@/lib/ai/schemas";
 import { countPlaceholders, fileSafeName, resumeToText } from "@/lib/client/resume-text";
 import { ResumePaper, renderMarks } from "./ResumePaper";
@@ -44,6 +44,7 @@ export function ResumeReady({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [docxBusy, setDocxBusy] = useState(false);
   const placeholders = useMemo(() => countPlaceholders(resume), [resume]);
   const plain = useMemo(() => resumeToText(resume), [resume]);
 
@@ -72,24 +73,42 @@ export function ResumeReady({
     }
   };
 
+  const confirmPlaceholders = () =>
+    placeholders === 0 ||
+    window.confirm(
+      `Ainda há ${placeholders} campo${placeholders > 1 ? "s" : ""} destacado${placeholders > 1 ? "s" : ""} em amarelo para você completar. Baixar mesmo assim?`,
+    );
+
+  const saveBlob = (blob: Blob, extension: "pdf" | "docx") => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Curriculo-${fileSafeName(resume.full_name)}.${extension}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
   const downloadPdf = async () => {
-    if (placeholders > 0 && !window.confirm(`Ainda há ${placeholders} campo(s) destacado(s) em amarelo para você completar. Baixar mesmo assim?`)) {
-      return;
-    }
+    if (!confirmPlaceholders()) return;
     setPdfBusy(true);
     try {
       const [{ pdf }, { ResumePdfDocument }] = await Promise.all([import("@react-pdf/renderer"), import("./ResumePdf")]);
-      const blob = await pdf(<ResumePdfDocument resume={resume} />).toBlob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Curriculo-${fileSafeName(resume.full_name)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      saveBlob(await pdf(<ResumePdfDocument resume={resume} />).toBlob(), "pdf");
     } finally {
       setPdfBusy(false);
+    }
+  };
+
+  const downloadDocx = async () => {
+    if (!confirmPlaceholders()) return;
+    setDocxBusy(true);
+    try {
+      const { resumeToDocxBlob } = await import("./ResumeDocx");
+      saveBlob(await resumeToDocxBlob(resume), "docx");
+    } finally {
+      setDocxBusy(false);
     }
   };
 
@@ -125,6 +144,14 @@ export function ResumeReady({
               </button>
             ) : null}
             <CopyButton text={plain} label="Copiar texto" />
+            <button
+              type="button"
+              onClick={downloadDocx}
+              disabled={docxBusy}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3.5 text-sm text-slate-200 hover:bg-white/[0.06] disabled:opacity-70"
+            >
+              {docxBusy ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />} Word
+            </button>
             <button
               type="button"
               onClick={downloadPdf}

@@ -7,7 +7,7 @@ import { errorMessage } from "@/lib/client/ndjson";
 const included = [
   "Currículo completo reconstruído pela IA",
   "Otimizado para sistemas de triagem (ATS)",
-  "PDF profissional pronto para enviar",
+  "PDF e Word prontos para enviar",
   "Relatório de cada melhoria",
   "Título e “Sobre” para o LinkedIn",
 ];

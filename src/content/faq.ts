@@ -31,7 +31,7 @@ export const homeFaq = [
   },
   {
     q: "Posso editar o currículo depois?",
-    a: "Sim. Você pode ajustar qualquer texto direto na tela, baixar o PDF quantas vezes quiser e copiar o conteúdo para formulários de vagas.",
+    a: "Sim. Você pode ajustar qualquer texto direto na tela, baixar em PDF ou Word (.docx) quantas vezes quiser e copiar o conteúdo para formulários de vagas.",
   },
   {
     q: "Quais são as formas de pagamento?",

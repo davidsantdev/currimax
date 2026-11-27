@@ -13,7 +13,7 @@ const free = [
 const paid = [
   "Currículo completo reconstruído pela IA",
   "Formato otimizado para sistemas ATS",
-  "PDF profissional pronto para enviar",
+  "PDF e Word (.docx) prontos para enviar",
   "Relatório com cada melhoria e o porquê",
   "Título e seção “Sobre” para o LinkedIn",
   "Edição do texto direto na tela",

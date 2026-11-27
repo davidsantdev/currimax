@@ -43,7 +43,7 @@ export async function createStripeCheckout(analysisId: string): Promise<string> 
           product_data: {
             name: `${site.name} — Currículo reconstruído`,
             description:
-              "Currículo reescrito e otimizado para ATS, relatório completo de melhorias, PDF pronto para enviar e textos para o LinkedIn.",
+              "Currículo reescrito e otimizado para ATS, relatório completo de melhorias, PDF e Word prontos para enviar e textos para o LinkedIn.",
           },
         },
       },

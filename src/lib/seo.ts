@@ -62,7 +62,7 @@ export function softwareJsonLd() {
       "Avaliação em 6 dimensões",
       "Currículo otimizado para sistemas ATS",
       "Criação de currículo do zero com perguntas guiadas",
-      "PDF pronto para enviar",
+      "PDF e Word (.docx) prontos para enviar",
       "Textos para o LinkedIn",
     ],
   };
