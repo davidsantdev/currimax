@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -326,15 +325,8 @@ export function CreateWizard({ criteria, researchers }: { criteria: number; rese
         </div>
 
         <div className="glass-strong border-gradient relative overflow-hidden rounded-[2rem] p-6 shadow-glow md:p-9">
-          <AnimatePresence mode="wait" custom={direction}>
-            <motion.div
-              key={current.key}
-              custom={direction}
-              initial={{ opacity: 0, x: direction * 28, filter: "blur(6px)" }}
-              animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, x: direction * -28, filter: "blur(6px)" }}
-              transition={{ duration: 0.32, ease: [0.2, 0.7, 0.2, 1] }}
-            >
+          {/* Troca de etapa com animação CSS (a key remonta o bloco e reinicia a animação) */}
+          <div key={current.key} className={direction > 0 ? "animate-step-in" : "animate-step-back"}>
               <div className="mb-7 flex items-start gap-4">
                 <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-prime-500/40 to-neon-400/20 ring-1 ring-white/10">
                   <current.icon className="size-5 text-white" />
@@ -724,8 +716,7 @@ export function CreateWizard({ criteria, researchers }: { criteria: number; rese
                   {submitError ? <p className="text-center text-sm text-red-300">{submitError}</p> : null}
                 </div>
               ) : null}
-            </motion.div>
-          </AnimatePresence>
+          </div>
 
           <div className="mt-9 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-white/[0.07] pt-6 sm:flex-row sm:items-center">
             {step > 0 ? (

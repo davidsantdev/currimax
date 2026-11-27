@@ -26,14 +26,15 @@ export function Hero({ criteria }: { criteria: number }) {
           Baseado em estudos de {site.research.researchers} pesquisadores
         </Link>
 
+        {/* Título e subtítulo sem animação de entrada: são o LCP da página (Core Web Vitals). */}
         <h1 className="mt-8 max-w-5xl text-[2.7rem] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-6xl md:text-7xl lg:text-[5.2rem]">
-          <span className="block animate-rise [animation-delay:80ms]">Seu próximo emprego</span>
-          <span className="block animate-rise pb-2 [animation-delay:160ms]">
+          <span className="block">Seu próximo emprego</span>
+          <span className="block pb-2">
             <span className="text-gradient">começa no currículo.</span>
           </span>
         </h1>
 
-        <p className="mt-7 max-w-2xl animate-rise text-base leading-relaxed text-slate-300/90 [animation-delay:240ms] md:text-lg">
+        <p className="mt-7 max-w-2xl text-base leading-relaxed text-slate-300/90 md:text-lg">
           Nossa IA lê cada linha do seu currículo e o compara com múltiplos estudos sobre o mercado de trabalho e sobre o que
           as pessoas que contratam gostam de ler. Depois, reconstrói tudo o que está te impedindo de ser chamado.
         </p>

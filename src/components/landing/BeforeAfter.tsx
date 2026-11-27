@@ -1,6 +1,5 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Sparkles, TriangleAlert } from "lucide-react";
 
@@ -38,6 +37,10 @@ function renderMarks(text: string) {
   );
 }
 
+const R = 34;
+const C = 2 * Math.PI * R;
+
+/** Comparação "antes × depois" (animações só com CSS — sem bibliotecas no bundle da home). */
 export function BeforeAfter() {
   const [showAfter, setShowAfter] = useState(false);
   const [auto, setAuto] = useState(true);
@@ -51,12 +54,18 @@ export function BeforeAfter() {
   const data = showAfter ? after : before;
   const tone = showAfter ? "text-emerald-300" : "text-danger-400";
   const ring = showAfter ? "#34d399" : "#ff6b81";
-  const pct = data.score / 100;
+  const stateKey = showAfter ? "after" : "before";
 
   return (
     <div className="relative">
       <div className="mb-6 flex justify-center">
-        <div role="tablist" aria-label="Comparar antes e depois" className="glass inline-flex rounded-full p-1">
+        <div role="tablist" aria-label="Comparar antes e depois" className="glass relative inline-flex rounded-full p-1">
+          <span
+            aria-hidden
+            className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-b from-prime-400 to-prime-600 shadow-glow transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)] ${
+              showAfter ? "translate-x-full" : "translate-x-0"
+            }`}
+          />
           {[
             { key: false, label: "Antes" },
             { key: true, label: "Depois" },
@@ -69,17 +78,10 @@ export function BeforeAfter() {
                 setAuto(false);
                 setShowAfter(tab.key);
               }}
-              className={`relative rounded-full px-6 py-2 text-sm font-medium transition-colors ${
+              className={`relative z-10 w-28 rounded-full py-2 text-sm font-medium transition-colors ${
                 showAfter === tab.key ? "text-white" : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              {showAfter === tab.key ? (
-                <motion.span
-                  layoutId="ba-pill"
-                  className="absolute inset-0 -z-10 rounded-full bg-gradient-to-b from-prime-400 to-prime-600 shadow-glow"
-                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                />
-              ) : null}
               {tab.label}
             </button>
           ))}
@@ -98,33 +100,29 @@ export function BeforeAfter() {
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Exemplo ilustrativo</p>
               <p className="mt-2 font-display text-2xl font-semibold text-white">Mariana Alves</p>
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={data.headline}
-                  initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
-                  transition={{ duration: 0.35 }}
-                  className={`mt-1 text-sm md:text-[0.95rem] ${showAfter ? "text-prime-200" : "text-slate-400 italic"}`}
-                >
-                  {data.headline}
-                </motion.p>
-              </AnimatePresence>
+              <p
+                key={`h-${stateKey}`}
+                className={`mt-1 animate-rise text-sm md:text-[0.95rem] ${showAfter ? "text-prime-200" : "italic text-slate-400"}`}
+              >
+                {data.headline}
+              </p>
             </div>
             <div className="relative shrink-0" aria-label={`Score ${data.score} de 100`}>
               <svg viewBox="0 0 80 80" className="size-20 -rotate-90">
-                <circle cx="40" cy="40" r="34" fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="7" />
-                <motion.circle
+                <circle cx="40" cy="40" r={R} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="7" />
+                <circle
                   cx="40"
                   cy="40"
-                  r="34"
+                  r={R}
                   fill="none"
-                  stroke={ring}
                   strokeWidth="7"
                   strokeLinecap="round"
-                  strokeDasharray={2 * Math.PI * 34}
-                  animate={{ strokeDashoffset: 2 * Math.PI * 34 * (1 - pct), stroke: ring }}
-                  transition={{ duration: 1, ease: [0.2, 0.7, 0.2, 1] }}
+                  strokeDasharray={C}
+                  style={{
+                    stroke: ring,
+                    strokeDashoffset: C * (1 - data.score / 100),
+                    transition: "stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1), stroke 1s",
+                  }}
                 />
               </svg>
               <span className={`absolute inset-0 flex flex-col items-center justify-center font-display text-xl font-semibold ${tone}`}>
@@ -137,33 +135,28 @@ export function BeforeAfter() {
           <div className="mt-8 border-t border-white/[0.07] pt-6">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Experiência profissional</p>
             <p className="mt-3 text-sm font-medium text-slate-200">Atendimento ao Cliente — Loja Exemplo · 2021 – Atual</p>
-            <ul className="mt-4 space-y-3">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {data.bullets.map((b, i) => (
-                  <motion.li
-                    key={b}
-                    layout
-                    initial={{ opacity: 0, x: showAfter ? 18 : -18, filter: "blur(6px)" }}
-                    animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, x: showAfter ? -18 : 18, filter: "blur(6px)" }}
-                    transition={{ duration: 0.45, delay: i * 0.08 }}
-                    className="flex gap-3 text-sm leading-relaxed text-slate-300 md:text-[0.95rem]"
-                  >
-                    <span
-                      className={`mt-2 size-1.5 shrink-0 rounded-full ${showAfter ? "bg-emerald-300 shadow-[0_0_10px_#34d399]" : "bg-danger-400/80"}`}
-                    />
-                    <span>{renderMarks(b)}</span>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
+            <ul key={`b-${stateKey}`} className="mt-4 space-y-3">
+              {data.bullets.map((b, i) => (
+                <li
+                  key={b}
+                  className="flex animate-rise gap-3 text-sm leading-relaxed text-slate-300 md:text-[0.95rem]"
+                  style={{ animationDelay: `${i * 90}ms` }}
+                >
+                  <span
+                    className={`mt-2 size-1.5 shrink-0 rounded-full ${showAfter ? "bg-emerald-300 shadow-[0_0_10px_#34d399]" : "bg-danger-400/80"}`}
+                  />
+                  <span>{renderMarks(b)}</span>
+                </li>
+              ))}
             </ul>
           </div>
 
-          <div className="mt-8 flex flex-wrap gap-2">
-            {data.notes.map((note) => (
+          <div key={`n-${stateKey}`} className="mt-8 flex flex-wrap gap-2">
+            {data.notes.map((note, i) => (
               <span
                 key={note}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
+                style={{ animationDelay: `${200 + i * 80}ms` }}
+                className={`inline-flex animate-rise items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
                   showAfter
                     ? "border-emerald-400/30 bg-emerald-400/[0.07] text-emerald-200"
                     : "border-danger-400/30 bg-danger-400/[0.07] text-red-200"

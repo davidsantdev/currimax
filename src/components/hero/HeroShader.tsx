@@ -111,107 +111,19 @@ export function HeroShader({ className = "" }: { className?: string }) {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
-    if (!gl) return;
-
-    const vs = compile(gl, gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-    if (!vs || !fs) return;
-    const program = gl.createProgram();
-    if (!program) return;
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    gl.useProgram(program);
-
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(program, "aPos");
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    const uRes = gl.getUniformLocation(program, "uRes");
-    const uTime = gl.getUniformLocation(program, "uTime");
-    const uMouse = gl.getUniformLocation(program, "uMouse");
-
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isSmall = window.matchMedia("(max-width: 768px)").matches;
-    const maxDpr = isSmall ? 1 : 1.5;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-      const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-      const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-        gl.viewport(0, 0, w, h);
-      }
-      gl.uniform2f(uRes, w, h);
+    // Compila o shader só quando o navegador estiver ocioso: não compete com o LCP/hidratação.
+    let dispose: (() => void) | null = null;
+    let cancelled = false;
+    const begin = () => {
+      if (!cancelled) dispose = setupShader(canvas);
     };
-
-    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
-    const onMove = (e: PointerEvent) => {
-      mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.ty = -((e.clientY / window.innerHeight) * 2 - 1);
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-
-    let raf = 0;
-    let visible = true;
-    let running = false;
-    const start = performance.now();
-    let shown = false;
-
-    const frame = (now: number) => {
-      raf = 0;
-      resize();
-      mouse.x += (mouse.tx - mouse.x) * 0.04;
-      mouse.y += (mouse.ty - mouse.y) * 0.04;
-      gl.uniform1f(uTime, reduced ? 6 : 6 + (now - start) / 1000);
-      gl.uniform2f(uMouse, mouse.x, mouse.y);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (!shown) {
-        shown = true;
-        canvas.style.opacity = "1";
-      }
-      if (!reduced && visible && !document.hidden) raf = requestAnimationFrame(frame);
-      else running = false;
-    };
-
-    const kick = () => {
-      if (running || raf) return;
-      running = true;
-      raf = requestAnimationFrame(frame);
-    };
-
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry?.isIntersecting ?? true;
-      if (visible) kick();
-    });
-    io.observe(canvas);
-    const onVis = () => !document.hidden && kick();
-    document.addEventListener("visibilitychange", onVis);
-    const ro = new ResizeObserver(() => kick());
-    ro.observe(canvas);
-
-    // Inicia depois do primeiro paint para não competir com o LCP.
-    const idle = window.setTimeout(kick, 60);
-
+    const useIdle = typeof window.requestIdleCallback === "function";
+    const handle = useIdle ? window.requestIdleCallback(begin, { timeout: 1500 }) : window.setTimeout(begin, 400);
     return () => {
-      window.clearTimeout(idle);
-      if (raf) cancelAnimationFrame(raf);
-      io.disconnect();
-      ro.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("pointermove", onMove);
-      // Não chamamos loseContext(): no StrictMode o efeito remonta no mesmo canvas.
-      gl.deleteProgram(program);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      gl.deleteBuffer(buffer);
+      cancelled = true;
+      if (useIdle) window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+      dispose?.();
     };
   }, []);
 
@@ -222,4 +134,107 @@ export function HeroShader({ className = "" }: { className?: string }) {
       className={`pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[1400ms] ${className}`}
     />
   );
+}
+
+function setupShader(canvas: HTMLCanvasElement): (() => void) | null {
+  const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  if (!gl) return null;
+
+  const vs = compile(gl, gl.VERTEX_SHADER, VERT);
+  const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+  if (!vs || !fs) return null;
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(program, "aPos");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(program, "uRes");
+  const uTime = gl.getUniformLocation(program, "uTime");
+  const uMouse = gl.getUniformLocation(program, "uMouse");
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isSmall = window.matchMedia("(max-width: 768px)").matches;
+  const maxDpr = isSmall ? 1 : 1.5;
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+    gl.uniform2f(uRes, w, h);
+  };
+
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  const onMove = (e: PointerEvent) => {
+    mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.ty = -((e.clientY / window.innerHeight) * 2 - 1);
+  };
+  window.addEventListener("pointermove", onMove, { passive: true });
+
+  let raf = 0;
+  let visible = true;
+  let running = false;
+  const start = performance.now();
+  let shown = false;
+
+  const frame = (now: number) => {
+    raf = 0;
+    resize();
+    mouse.x += (mouse.tx - mouse.x) * 0.04;
+    mouse.y += (mouse.ty - mouse.y) * 0.04;
+    gl.uniform1f(uTime, reduced ? 6 : 6 + (now - start) / 1000);
+    gl.uniform2f(uMouse, mouse.x, mouse.y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!shown) {
+      shown = true;
+      canvas.style.opacity = "1";
+    }
+    if (!reduced && visible && !document.hidden) raf = requestAnimationFrame(frame);
+    else running = false;
+  };
+
+  const kick = () => {
+    if (running || raf) return;
+    running = true;
+    raf = requestAnimationFrame(frame);
+  };
+
+  const io = new IntersectionObserver(([entry]) => {
+    visible = entry?.isIntersecting ?? true;
+    if (visible) kick();
+  });
+  io.observe(canvas);
+  const onVis = () => !document.hidden && kick();
+  document.addEventListener("visibilitychange", onVis);
+  const ro = new ResizeObserver(() => kick());
+  ro.observe(canvas);
+
+  kick();
+
+  return () => {
+    if (raf) cancelAnimationFrame(raf);
+    io.disconnect();
+    ro.disconnect();
+    document.removeEventListener("visibilitychange", onVis);
+    window.removeEventListener("pointermove", onMove);
+    // Não chamamos loseContext(): no StrictMode o efeito remonta no mesmo canvas.
+    gl.deleteProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    gl.deleteBuffer(buffer);
+  };
 }
