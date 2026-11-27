@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Check, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
-import { ANALYSIS_STAGES, CATEGORY_META, SEVERITY_META, type Severity } from "@/lib/ai/meta";
+import { ANALYSIS_STAGES, CATEGORY_KEYS, CATEGORY_META, SEVERITY_META, type Severity } from "@/lib/ai/meta";
 import { DocHologram } from "./DocHologram";
 import { NeuralField } from "./NeuralField";
 import { ScanCore } from "./ScanCore";
@@ -106,8 +106,17 @@ export function NeuralScan({
     return () => window.clearTimeout(t);
   }, [complete, state.id, router]);
 
-  const intra = 1 - Math.exp(-(clock - stage.startedAt) / STAGE_EXPECTED_MS);
+  const inStage = clock - stage.startedAt;
+  const intra = 1 - Math.exp(-inStage / STAGE_EXPECTED_MS);
   const cap = stage.index >= gate ? 0.88 : 1;
+  // Esperando a IA (raciocínio profundo): mostra as atividades reais da análise em rotação.
+  const waitingAI = !done && !failed && stage.index >= 2 && stage.index >= gate && inStage > 3000;
+  const activities = [
+    ...CATEGORY_KEYS.map((k) => `Aplicando os critérios de ${CATEGORY_META[k].label.toLowerCase()}`),
+    "Comparando com o que quem contrata mais valoriza",
+    "Cruzando seu material com a base de estudos",
+  ];
+  const activity = activities[Math.floor((inStage - 3000) / 2600) % activities.length]!;
   const percent = complete ? 100 : ((stage.index + Math.min(intra, cap)) / STAGE_COUNT) * 100;
   const elapsed = (state.endedAt && (done || failed) ? state.startedAt + state.endedAt : clock) - state.startedAt;
 
@@ -184,6 +193,10 @@ export function NeuralScan({
         text: `Lacunas de palavras-chave mapeadas: ${state.keywords.length}`,
       });
     }
+    if (waitingAI) {
+      const lastStageAt = stage.history[stage.history.length - 1] ?? 0;
+      entries.push({ at: lastStageAt + 3000, tone: "info", text: "IA em raciocínio profundo sobre o seu material…" });
+    }
     if (done) {
       const lastStageAt = stage.history[stage.history.length - 1] ?? 0;
       entries.push({
@@ -195,7 +208,7 @@ export function NeuralScan({
     if (failed && state.error) entries.push({ at: state.endedAt || 999999, tone: "crit", text: `✖ ${state.error.message}` });
     return entries.sort((a, b) => a.at - b.at).slice(-36);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, stage.history, criteria, researchers, fileLabel, mode]);
+  }, [state, stage.history, criteria, researchers, fileLabel, mode, waitingAI]);
 
   const markers = useMemo(() => {
     const map = new Map<number, Severity>();
@@ -302,7 +315,7 @@ export function NeuralScan({
                 percent={percent}
                 complete={complete}
                 title={complete ? "Análise concluída" : stageTitle(activeStage.key, activeStage.title)}
-                detail={complete ? "Abrindo seu diagnóstico…" : stageDetail(activeStage.key, activeStage.detail)}
+                detail={complete ? "Abrindo seu diagnóstico…" : waitingAI ? activity : stageDetail(activeStage.key, activeStage.detail)}
               />
             </div>
           )}

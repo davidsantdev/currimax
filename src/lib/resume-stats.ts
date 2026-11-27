@@ -88,7 +88,8 @@ export function computeResumeStats(
     if (first && ACTION_VERBS.includes(first)) actionVerbs++;
   }
 
-  const cliches = CLICHES.filter((c) => lower.includes(c));
+  const flat = lower.replace(/\s+/g, " ");
+  const cliches = CLICHES.filter((c) => flat.includes(c));
 
   const sensitiveData: string[] = [];
   if (/\b(estado civil|solteir[oa]|casad[oa]|divorciad[oa]|vi[úu]v[oa])\b/i.test(text)) sensitiveData.push("Estado civil");

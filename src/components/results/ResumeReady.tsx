@@ -140,8 +140,17 @@ export function ResumeReady({
           <p className="mb-5 flex items-start gap-2.5 rounded-2xl border border-warn-400/30 bg-warn-400/[0.08] px-4 py-3 text-sm text-amber-100">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
             <span>
-              Complete os <strong>{placeholders}</strong> campo(s) <mark className="fill-mark">[assim]</mark> com seus dados reais — clique em
-              “Editar” e substitua o texto. A IA nunca inventa números.
+              {placeholders > 1 ? (
+                <>
+                  Complete os <strong>{placeholders}</strong> campos
+                </>
+              ) : (
+                <>
+                  Complete o <strong>1</strong> campo
+                </>
+              )}{" "}
+              <mark className="fill-mark">[assim]</mark> com seus dados reais — clique em “Editar” e substitua o texto. A IA nunca inventa
+              números.
             </span>
           </p>
         ) : null}

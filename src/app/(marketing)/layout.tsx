@@ -1,3 +1,4 @@
+import { DeletedNotice } from "@/components/layout/DeletedNotice";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
@@ -13,6 +14,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <SiteHeader />
       <main id="conteudo">{children}</main>
       <SiteFooter />
+      <DeletedNotice />
     </>
   );
 }
