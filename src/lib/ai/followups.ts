@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { FollowupQuestion } from "@/lib/events";
-import { AI_EFFORT, AI_MODEL, AIError, REFUSAL_FALLBACK, getAnthropic } from "./client";
+import { AI_EFFORT, AI_MODEL, AIError, REFUSAL_FALLBACK, finalMessageOrNull, getAnthropic } from "./client";
 import { buildCandidateContent, buildSystem } from "./prompts";
 import { FollowupsModelSchema } from "./schemas";
 
@@ -33,9 +33,9 @@ export async function followupsWithAI(input: {
     ],
   });
 
-  const final = await stream.finalMessage();
-  if (final.stop_reason === "refusal") throw new AIError("refusal", "refusal");
-  const parsed = final.parsed_output;
+  const final = await finalMessageOrNull(stream);
+  if (final?.stop_reason === "refusal") throw new AIError("refusal", "refusal");
+  const parsed = final?.parsed_output;
   if (!parsed) throw new AIError("invalid followups output", "invalid_output");
   return parsed.questions
     .filter((q) => q.question.trim())

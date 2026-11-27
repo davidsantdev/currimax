@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { parse as parsePartial } from "partial-json";
 import type { AnalysisEvent } from "@/lib/events";
 import { CATEGORY_KEYS, SEVERITIES, type CategoryKey, type Severity } from "./meta";
-import { AI_EFFORT, AI_MODEL, AIError, REFUSAL_FALLBACK, getAnthropic } from "./client";
+import { AI_EFFORT, AI_MODEL, AIError, REFUSAL_FALLBACK, finalMessageOrNull, getAnthropic } from "./client";
 import { buildCandidateContent, buildSystem, type CandidateMaterial } from "./prompts";
 import { DiagnosisModelSchema, normalizeDiagnosis, type Diagnosis } from "./schemas";
 
@@ -103,13 +103,13 @@ export async function diagnoseWithAI(material: CandidateMaterial, emit: Emit): P
     progress.update(text);
   });
 
-  const final = await stream.finalMessage();
-  if (final.stop_reason === "refusal") throw new AIError("refusal", "refusal");
-  if (final.stop_reason === "max_tokens") throw new AIError("truncated", "truncated");
+  const final = await finalMessageOrNull(stream);
+  if (final?.stop_reason === "refusal") throw new AIError("refusal", "refusal");
+  if (final?.stop_reason === "max_tokens") throw new AIError("truncated", "truncated");
 
   progress.update(text, true);
 
-  let parsed = final.parsed_output ?? null;
+  let parsed = final?.parsed_output ?? null;
   if (!parsed) {
     try {
       const result = DiagnosisModelSchema.safeParse(JSON.parse(text));
@@ -120,7 +120,7 @@ export async function diagnoseWithAI(material: CandidateMaterial, emit: Emit): P
   }
   if (!parsed) throw new AIError("invalid diagnosis output", "invalid_output");
 
-  logUsage("diagnose", final.usage);
+  if (final) logUsage("diagnose", final.usage);
   return normalizeDiagnosis(parsed);
 }
 

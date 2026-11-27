@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { GenerationEvent } from "@/lib/events";
-import { AI_EFFORT, AI_MODEL, AIError, REFUSAL_FALLBACK, getAnthropic } from "./client";
+import { AI_EFFORT, AI_MODEL, AIError, REFUSAL_FALLBACK, finalMessageOrNull, getAnthropic } from "./client";
 import { logUsage } from "./diagnose";
 import { buildGenerationContent, buildSystem, type CandidateMaterial } from "./prompts";
 import { ResumeModelSchema, normalizeResume, type Diagnosis, type Resume } from "./schemas";
@@ -53,16 +53,20 @@ export async function generateWithAI(
     if (!flushTimer) flushTimer = setTimeout(flush, 60);
   });
 
-  const final = await stream.finalMessage();
-  if (flushTimer) clearTimeout(flushTimer);
-  flush();
+  let final;
+  try {
+    final = await finalMessageOrNull(stream);
+  } finally {
+    if (flushTimer) clearTimeout(flushTimer);
+    flush();
+  }
 
-  if (final.stop_reason === "refusal") throw new AIError("refusal", "refusal");
-  if (final.stop_reason === "max_tokens") throw new AIError("truncated", "truncated");
+  if (final?.stop_reason === "refusal") throw new AIError("refusal", "refusal");
+  if (final?.stop_reason === "max_tokens") throw new AIError("truncated", "truncated");
 
   emit({ type: "stage", stage: "finishing" });
 
-  let parsed = final.parsed_output ?? null;
+  let parsed = final?.parsed_output ?? null;
   if (!parsed) {
     try {
       const result = ResumeModelSchema.safeParse(JSON.parse(text));
@@ -73,6 +77,6 @@ export async function generateWithAI(
   }
   if (!parsed) throw new AIError("invalid resume output", "invalid_output");
 
-  logUsage("generate", final.usage);
+  if (final) logUsage("generate", final.usage);
   return normalizeResume(parsed);
 }

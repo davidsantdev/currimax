@@ -51,6 +51,26 @@ export function getAnthropic(): Anthropic {
   return client;
 }
 
+/** Erros da API (rede, limite, autenticação…) — diferente de falha ao interpretar a saída. */
+export function isApiError(err: unknown): boolean {
+  return err instanceof Anthropic.APIError;
+}
+
+/**
+ * Aguarda a mensagem final do stream. Se o helper de parsing estruturado falhar
+ * (saída fora do schema), devolvemos null para tentar o parsing manual do texto,
+ * em vez de perder a resposta inteira. Erros de API são repassados.
+ */
+export async function finalMessageOrNull<T>(stream: { finalMessage: () => Promise<T> }): Promise<T | null> {
+  try {
+    return await stream.finalMessage();
+  } catch (err) {
+    if (isApiError(err)) throw err;
+    console.warn("[ai] falha no parsing estruturado, tentando parsing manual:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
 export class AIError extends Error {
   constructor(
     message: string,
