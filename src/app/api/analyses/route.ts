@@ -4,9 +4,12 @@ import type { AnalysisEvent } from "@/lib/events";
 import { ndjsonStream } from "@/lib/ndjson";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { runAnalysis, type AnalysisRequest } from "@/lib/services/analysis";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
+
+const BOT_CHECK_FAILED = "Não conseguimos confirmar que você não é um robô. Atualize a página e tente novamente.";
 
 function field(value: FormDataEntryValue | null | undefined, max: number): string | null {
   if (typeof value !== "string") return null;
@@ -35,6 +38,9 @@ export async function POST(req: Request) {
     if (field(form.get("company_website"), 200)) {
       return Response.json({ error: "Envio inválido." }, { status: 400 });
     }
+    if (!(await verifyTurnstile(field(form.get("cf_token"), 4096), ip))) {
+      return Response.json({ error: BOT_CHECK_FAILED }, { status: 403 });
+    }
     const fileEntry = form.get("file");
     const file = fileEntry instanceof File && fileEntry.size > 0 ? fileEntry : null;
     const text = field(form.get("text"), 60_000);
@@ -49,7 +55,10 @@ export async function POST(req: Request) {
       jobDescription: field(form.get("jobDescription"), 12_000),
     };
   } else {
-    const body = (await req.json().catch(() => null)) as { profile?: unknown; jobDescription?: unknown } | null;
+    const body = (await req.json().catch(() => null)) as { profile?: unknown; jobDescription?: unknown; cfToken?: unknown } | null;
+    if (!(await verifyTurnstile(typeof body?.cfToken === "string" ? body.cfToken : null, ip))) {
+      return Response.json({ error: BOT_CHECK_FAILED }, { status: 403 });
+    }
     const parsed = ProfileSchema.safeParse(body?.profile);
     if (!parsed.success) {
       const first = parsed.error.issues[0];

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { BriefcaseBusiness, ChevronDown, ClipboardPaste, FileText, FileUp, ImageIcon, ShieldCheck, Sparkles, X } from "lucide-react";
+import { TURNSTILE_SITE_KEY, Turnstile } from "@/components/security/Turnstile";
 import { NeuralScan } from "./NeuralScan";
 import { RecentAnalyses } from "./RecentAnalyses";
 import { useAnalysisRun } from "./useAnalysisRun";
@@ -49,6 +50,8 @@ export function UploadForm({ criteria, researchers }: { criteria: number; resear
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const [cfToken, setCfToken] = useState<string | null>(null);
+  const [cfNonce, setCfNonce] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRun = useRef<{ body: FormData; label: string } | null>(null);
   const { state, start, reset } = useAnalysisRun();
@@ -90,6 +93,10 @@ export function UploadForm({ criteria, researchers }: { criteria: number; resear
       setError("Cole o currículo completo (o texto está curto demais para uma boa análise).");
       return;
     }
+    if (TURNSTILE_SITE_KEY && !cfToken) {
+      setError("Confirme a verificação de segurança logo acima do botão.");
+      return;
+    }
     const body = new FormData();
     let label = role.trim() || "Currículo colado";
     if (tab === "file" && file) {
@@ -108,8 +115,12 @@ export function UploadForm({ criteria, researchers }: { criteria: number; resear
     body.append("targetRole", role.trim());
     body.append("jobDescription", jobDescription.trim());
     body.append("company_website", honeypot);
+    if (cfToken) body.append("cf_token", cfToken);
     lastRun.current = { body, label };
     void start(body, label);
+    // O token anti-robô é de uso único: prepara um novo widget para a próxima tentativa.
+    setCfToken(null);
+    setCfNonce((n) => n + 1);
   };
 
   const iconKind = file ? fileIcon(file) : "upload";
@@ -282,6 +293,8 @@ export function UploadForm({ criteria, researchers }: { criteria: number; resear
           </p>
         ) : null}
 
+        <Turnstile key={cfNonce} onToken={setCfToken} />
+
         <button
           type="submit"
           disabled={preparing || overlay}
@@ -318,7 +331,9 @@ export function UploadForm({ criteria, researchers }: { criteria: number; resear
           researchers={researchers}
           fileLabel={tab === "file" && file ? file.name : "texto colado"}
           onRetry={() => {
-            if (lastRun.current) void start(lastRun.current.body, lastRun.current.label);
+            // Com anti-robô ativo, o token anterior já foi usado: volta ao formulário.
+            if (TURNSTILE_SITE_KEY) reset();
+            else if (lastRun.current) void start(lastRun.current.body, lastRun.current.label);
           }}
           onClose={reset}
         />

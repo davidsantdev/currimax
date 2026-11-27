@@ -4,14 +4,18 @@ const isProd = process.env.NODE_ENV === "production";
 
 // CSP moderada: o checkout do Stripe é uma página hospedada (redirect), então
 // não carregamos Stripe.js no site. Em dev o React precisa de 'unsafe-eval'.
+// Cloudflare Turnstile (anti-robô opcional) carrega script e iframe próprios.
+const TURNSTILE = "https://challenges.cloudflare.com";
+
 const csp = [
   "default-src 'self'",
   // 'wasm-unsafe-eval': o gerador de PDF (react-pdf/yoga) usa WebAssembly no navegador.
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isProd ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${TURNSTILE}${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' data: blob:",
+  `connect-src 'self' data: blob: ${TURNSTILE}`,
+  `frame-src ${TURNSTILE}`,
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",

@@ -79,6 +79,7 @@ Os textos do site (número de pesquisadores, preço, dados da empresa, prazos de
 | `DATABASE_URL` / `DATABASE_AUTH_TOKEN` | Banco Turso (obrigatório em produção) |
 | `CRON_SECRET` | Protege a rotina diária de limpeza de dados (LGPD) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | (opcional) envia por e-mail o link do currículo após o pagamento |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | (opcional, recomendado) anti-robô Cloudflare Turnstile no envio de análises |
 | `GOOGLE_SITE_VERIFICATION` | (opcional) verificação do Google Search Console |
 
 ## Colocando no ar (Vercel)
@@ -98,6 +99,12 @@ O `vercel.json` já define a região `gru1` (São Paulo) e o cron diário de lim
 - [ ] Ajustar o número exato de pesquisadores em `src/lib/site.ts` (`research.researchers`).
 - [ ] Incluir os estudos da equipe em `knowledge/`.
 - [ ] Testar um pagamento real (cartão e Pix) em modo de teste do Stripe.
+
+## Problemas comuns
+
+- **A página recarrega sem parar no `npm run dev`** depois de mudar variáveis `NEXT_PUBLIC_*`: pare o servidor, apague a pasta `.next/dev` (é só cache) e rode `npm run dev` de novo.
+- **"A análise está temporariamente indisponível" em produção**: falta `ANTHROPIC_API_KEY` (o modo demonstração é desligado em produção de propósito).
+- **Pagamento aprovado mas o currículo não libera**: confira o webhook do Stripe e o `STRIPE_WEBHOOK_SECRET` (Pix é confirmado pelo webhook).
 
 ## Scripts
 

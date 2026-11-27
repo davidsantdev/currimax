@@ -23,6 +23,7 @@ import {
 import Link from "next/link";
 import { NeuralScan } from "@/components/analyzer/NeuralScan";
 import { useAnalysisRun } from "@/components/analyzer/useAnalysisRun";
+import { TURNSTILE_SITE_KEY, Turnstile } from "@/components/security/Turnstile";
 import { SENIORITIES, SENIORITY_LABEL, type Seniority } from "@/lib/ai/meta";
 import type { FollowupQuestion } from "@/lib/events";
 import { skillSuggestions } from "@/lib/skill-suggestions";
@@ -159,6 +160,9 @@ export function CreateWizard({ criteria, researchers }: { criteria: number; rese
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [questions, setQuestions] = useState<FollowupQuestion[] | null>(null);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
+  const [cfToken, setCfToken] = useState<string | null>(null);
+  const [cfNonce, setCfNonce] = useState(0);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const { state, start, reset } = useAnalysisRun();
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -239,8 +243,15 @@ export function CreateWizard({ criteria, researchers }: { criteria: number; rese
         return;
       }
     }
+    if (TURNSTILE_SITE_KEY && !cfToken) {
+      setSubmitError("Confirme a verificação de segurança acima do botão.");
+      return;
+    }
+    setSubmitError(null);
     const profile = toProfile(data, questions ?? []);
-    void start({ profile, jobDescription: data.jobDescription.trim() }, `${profile.targetRole} (criado do zero)`);
+    void start({ profile, jobDescription: data.jobDescription.trim(), cfToken }, `${profile.targetRole} (criado do zero)`);
+    setCfToken(null);
+    setCfNonce((n) => n + 1);
   };
 
   const restart = () => {
@@ -709,6 +720,8 @@ export function CreateWizard({ criteria, researchers }: { criteria: number; rese
                     </p>
                   )}
                   <p className="text-xs text-slate-500">Todas as respostas são opcionais — responda o que souber.</p>
+                  <Turnstile key={cfNonce} onToken={setCfToken} />
+                  {submitError ? <p className="text-center text-sm text-red-300">{submitError}</p> : null}
                 </div>
               ) : null}
             </motion.div>
@@ -769,7 +782,7 @@ export function CreateWizard({ criteria, researchers }: { criteria: number; rese
           criteria={criteria}
           researchers={researchers}
           fileLabel="perfil"
-          onRetry={submit}
+          onRetry={() => (TURNSTILE_SITE_KEY ? reset() : submit())}
           onClose={reset}
         />
       ) : null}
