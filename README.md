@@ -30,12 +30,28 @@ Para usar a IA real e o pagamento real, copie `.env.example` para `.env.local` e
 | Camada | Tecnologia |
 |---|---|
 | Framework | Next.js 16 (App Router, Turbopack) + React 19 + TypeScript |
-| Estilo | Tailwind CSS 4 + Motion (animações) + WebGL (fundo do hero) |
+| Estilo | Tailwind CSS 4 + animações em CSS + WebGL (fundo do hero) e Canvas (rede neural da análise) |
 | IA | Claude (Anthropic SDK) — modelo padrão `claude-opus-5-5`, saídas estruturadas e streaming |
 | Pagamento | Stripe Checkout (Pix e cartão via métodos dinâmicos) + webhook |
 | Banco | libSQL (arquivo SQLite local em dev; Turso em produção) |
-| PDF | @react-pdf/renderer (texto real, legível por ATS) |
+| PDF / Word | @react-pdf/renderer e docx (texto real, legível por ATS), gerados no navegador |
 | Leitura de arquivos | unpdf (PDF), mammoth (DOCX), visão da IA para PDF escaneado/foto |
+
+## Onde está cada coisa
+
+```
+knowledge/                    base de conhecimento da IA (os estudos da equipe entram aqui)
+src/lib/site.ts               nome, preço, nº de pesquisadores, dados da empresa, retenção
+src/app/(marketing)/          páginas públicas: home, análise, criar do zero, metodologia, guias, termos, privacidade
+src/app/(app)/resultado/      diagnóstico + paywall + currículo (privado, noindex)
+src/app/api/                  análise (stream), geração (stream), checkout, webhook Stripe, cron LGPD
+src/components/analyzer/      formulário de envio + animação da análise (NeuralScan)
+src/components/wizard/        assistente "criar do zero"
+src/components/results/       diagnóstico, paywall, geração ao vivo, currículo, PDF e Word
+src/lib/ai/                   prompts, schemas, chamadas ao Claude, modo demonstração
+src/lib/payments/             Stripe Checkout
+src/content/blog/             guias (SEO) — um arquivo por artigo
+```
 
 ## SEO
 
