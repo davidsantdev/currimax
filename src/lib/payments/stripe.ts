@@ -1,6 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { markPaid, upsertPayment } from "@/lib/db";
+import { sendUnlockEmail } from "@/lib/email";
 import { absoluteUrl, site } from "@/lib/site";
 
 /**
@@ -75,13 +76,15 @@ export async function fulfillStripeSession(sessionId: string): Promise<{ analysi
   });
 
   if (session.status === "complete" && session.payment_status !== "unpaid") {
-    await markPaid(analysisId, {
+    const email = session.customer_details?.email ?? null;
+    const { newlyPaid } = await markPaid(analysisId, {
       provider: "stripe",
       ref: session.id,
       amountCents: session.amount_total ?? null,
       currency: session.currency ?? null,
-      email: session.customer_details?.email ?? null,
+      email,
     });
+    if (newlyPaid && email) await sendUnlockEmail(email, analysisId);
     return { analysisId, paid: true };
   }
   return { analysisId, paid: false };

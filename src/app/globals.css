@@ -27,6 +27,9 @@
   --color-aqua-300: #6ff3dc;
   --color-aqua-400: #2de2c8;
 
+  /* slate-500 um pouco mais claro: contraste AA sobre o fundo quase preto */
+  --color-slate-500: #7d889d;
+
   --color-danger-400: #ff6b81;
   --color-warn-400: #ffb547;
 

@@ -232,7 +232,10 @@ export async function markFailed(id: string, error: string): Promise<void> {
   });
 }
 
-/** Marca como pago. Idempotente: chamadas repetidas (webhook + retorno) não duplicam nada. */
+/**
+ * Marca como pago. Idempotente: só a primeira chamada (webhook ou página de
+ * retorno, o que chegar antes) altera o registro — e retorna `newlyPaid: true`.
+ */
 export async function markPaid(
   id: string,
   payment: {
@@ -242,32 +245,23 @@ export async function markPaid(
     currency: string | null;
     email: string | null;
   },
-): Promise<boolean> {
+): Promise<{ newlyPaid: boolean }> {
   const c = await db();
   const now = Date.now();
   const res = await c.execute({
     sql: `UPDATE analyses SET
-            paid_at = COALESCE(paid_at, ?),
+            paid_at = ?,
             status = CASE WHEN status IN ('diagnosed', 'failed') THEN 'paid' ELSE status END,
-            payment_provider = COALESCE(payment_provider, ?),
-            payment_ref = COALESCE(payment_ref, ?),
-            amount_cents = COALESCE(amount_cents, ?),
-            currency = COALESCE(currency, ?),
-            customer_email = COALESCE(customer_email, ?),
+            payment_provider = ?,
+            payment_ref = ?,
+            amount_cents = ?,
+            currency = ?,
+            customer_email = COALESCE(?, customer_email),
             updated_at = ?
-          WHERE id = ?`,
-    args: [
-      now,
-      payment.provider,
-      payment.ref,
-      payment.amountCents,
-      payment.currency,
-      payment.email,
-      now,
-      id,
-    ],
+          WHERE id = ? AND paid_at IS NULL`,
+    args: [now, payment.provider, payment.ref, payment.amountCents, payment.currency, payment.email, now, id],
   });
-  return res.rowsAffected > 0;
+  return { newlyPaid: res.rowsAffected > 0 };
 }
 
 const GENERATION_STALE_MS = 6 * 60 * 1000;

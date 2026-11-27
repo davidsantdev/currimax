@@ -78,6 +78,7 @@ Os textos do site (número de pesquisadores, preço, dados da empresa, prazos de
 | `STRIPE_WEBHOOK_SECRET` | Segredo do webhook do Stripe |
 | `DATABASE_URL` / `DATABASE_AUTH_TOKEN` | Banco Turso (obrigatório em produção) |
 | `CRON_SECRET` | Protege a rotina diária de limpeza de dados (LGPD) |
+| `RESEND_API_KEY` / `EMAIL_FROM` | (opcional) envia por e-mail o link do currículo após o pagamento |
 | `GOOGLE_SITE_VERIFICATION` | (opcional) verificação do Google Search Console |
 
 ## Colocando no ar (Vercel)

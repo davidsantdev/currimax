@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Avaliado a cada requisição (depende das variáveis de ambiente em tempo de execução).
+export const dynamic = "force-dynamic";
+
 /** Checkout SIMULADO — existe só em desenvolvimento, quando STRIPE_SECRET_KEY não está configurada. */
 export default async function MockPaymentPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   if (paymentMode() !== "mock") notFound();
