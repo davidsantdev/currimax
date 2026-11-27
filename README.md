@@ -114,4 +114,8 @@ npm run build      # build de produção
 npm run start      # servir o build
 npm run lint       # ESLint
 npm run typecheck  # TypeScript
+npm run test:ai    # testa a IA real (diagnóstico + reconstrução) no terminal — requer ANTHROPIC_API_KEY
+npm run test:ai -- caminho/do/curriculo.pdf   # o mesmo, com um currículo seu
 ```
+
+> O primeiro teste depois de configurar a chave é o `npm run test:ai`: ele mostra o diagnóstico e o currículo reconstruído no terminal, sem precisar abrir o site.
